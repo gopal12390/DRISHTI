@@ -86,9 +86,11 @@ export class CommandCenterWebSocket {
     if (this.mockIntervalTimer) return;
     this.setState('MOCK_STREAM');
 
-    // Simulate periodic live telemetry & event notifications
+    // Simulate periodic live telemetry & occasional event notifications
     this.mockIntervalTimer = window.setInterval(() => {
       const types: Array<'camera.status' | 'event.created'> = [
+        'camera.status',
+        'camera.status',
         'camera.status',
         'camera.status',
         'event.created',
@@ -124,12 +126,12 @@ export class CommandCenterWebSocket {
             camera_id: randomCam,
             event_type: 'loitering',
             threat_score: Math.floor(50 + Math.random() * 45),
-            severity: Math.random() > 0.5 ? 'high' : 'medium',
+            severity: Math.random() > 0.75 ? 'high' : 'medium',
           },
         };
         this.emitMessage(msg);
       }
-    }, 4500);
+    }, 12000);
   }
 
   private stopMockStream(): void {

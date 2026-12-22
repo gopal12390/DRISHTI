@@ -6,8 +6,8 @@ import type { IncidentSeverity } from '../types/incident';
 export const AlertToast: React.FC = () => {
   const { toasts, dismissToast } = useCommandCenter();
 
-  // Enforce strictly no more than 3 alert notifications simultaneously
-  const visibleToasts = toasts.slice(0, 3);
+  // Enforce strictly no more than 2 alert notifications simultaneously
+  const visibleToasts = toasts.slice(0, 2);
   if (visibleToasts.length === 0) return null;
 
   const getToastStyle = (sev: IncidentSeverity) => {

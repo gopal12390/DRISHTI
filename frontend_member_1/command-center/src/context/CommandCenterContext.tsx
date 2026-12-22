@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { CameraCardData } from '../types/camera';
 import type { IncidentCardData, IncidentSeverity, IncidentStatus, ThreatSummaryData } from '../types/incident';
 import type { WSConnectionState, WebSocketMessage } from '../types/websocket';
@@ -63,18 +63,41 @@ export const CommandCenterProvider: React.FC<{ children: React.ReactNode }> = ({
   const [filterSeverity, setFilterSeverity] = useState<IncidentSeverity | 'ALL'>('ALL');
   const [filterStatus, setFilterStatus] = useState<IncidentStatus | 'ALL'>('ALL');
 
-  const addToast = useCallback((alert: Omit<ToastAlert, 'id' | 'timestamp'>) => {
-    const newAlert: ToastAlert = {
-      ...alert,
-      id: `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      timestamp: new Date().toLocaleTimeString(),
+  const toastTimersRef = useRef<Map<string, number>>(new Map());
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
     };
-    // Keep maximum 3 alert notifications at a time, removing the oldest
-    setToasts((prev) => [newAlert, ...prev].slice(0, 3));
   }, []);
 
   const dismissToast = useCallback((id: string) => {
+    const timer = toastTimersRef.current.get(id);
+    if (timer) {
+      window.clearTimeout(timer);
+      toastTimersRef.current.delete(id);
+    }
     setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const addToast = useCallback((alert: Omit<ToastAlert, 'id' | 'timestamp'>) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const newAlert: ToastAlert = {
+      ...alert,
+      id,
+      timestamp: new Date().toLocaleTimeString(),
+    };
+    // Keep maximum 2 alert notifications at a time, removing the oldest
+    setToasts((prev) => [newAlert, ...prev].slice(0, 2));
+
+    // Auto-dismiss after 6 seconds so alerts do not pile up on screen
+    const timer = window.setTimeout(() => {
+      toastTimersRef.current.delete(id);
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 6000);
+    toastTimersRef.current.set(id, timer);
   }, []);
 
   const refreshData = useCallback(async () => {
